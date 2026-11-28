@@ -5,3 +5,5 @@ dist/
 *.sqlite
 *.sqlite3
 .DS_Store
+data/
+*.db-*

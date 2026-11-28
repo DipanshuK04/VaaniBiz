@@ -1,19 +1,36 @@
-# React + Vite
+# VaaniBiz
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A voice-first udhaar (credit) ledger for kirana shops. Speak in Hindi or Hinglish, check the confirm card, then say "haan".
 
-Currently, two official plugins are available:
+## Run it
+Requires Docker. No API keys are needed.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+    docker compose up --build
 
-## React Compiler
+Open http://localhost:3000 in Chrome and allow the microphone. If voice is unavailable, type in the text box.
 
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
+## Try these
+| Say or type | What happens |
+|---|---|
+| Ramesh ko 340 udhaar | Asks which Ramesh, then confirms |
+| Sunita ne 300 diye | Records a payment |
+| Tiwari ji ko 1500 aur de doon? | Shows balance, delay and limit |
+| 500 cash sale | Records a cash sale |
+| Kaun late hai? | Lists late payers |
+| Aaj ka hisaab | Today's summary |
+| Galat hai | Reverses the last entry, after confirmation |
 
-Note: This will impact Vite dev & build performances.
-You can also try [the experimental native React Compiler support in plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md#rust-react-compiler) by using `compiler: true` in the plugin options instead of using the Babel plugin.
+## How it works
+Browser speech recognition, then a rule-based parser (no LLM), then a confirm step, an Express API and SQLite. Replies use browser speech synthesis. The ledger is append-only: corrections are new reversal entries.
 
-## Expanding the ESLint configuration
+Customers and balances are sample data. Browser speech recognition may send audio to the browser vendor's online service.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Current limits
+Replies are in Hindi only. Adding customers, setting limits by voice and reminders are not built yet.
+
+## Development
+    cd server && npm install && node src/index.js
+    cd client && npm install && npm run dev
+    cd client && node --test tests/*.test.js
+
+To reset the sample data in Docker: `docker compose down -v`
