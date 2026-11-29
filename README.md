@@ -7,6 +7,29 @@ Speak an entry in Hindi or Hinglish, check it, say **"haan"**, and it is saved.
 **Live demo:** https://vaanibiz.onrender.com/  (first load can take about a minute; sample data resets)
 (Already preloaded with sample data,you can add new data too)
 
+## Default Sample Customers
+
+The live demo comes preloaded with the following sample customers. You can interact with these customers using Hindi or Hinglish voice commands, or add new customers yourself.
+
+| Customer Name | Hindi Name | Tag / Description |
+|---|---|---|
+| Ramesh | रमेश | Gali 4 |
+| Ramesh | रमेश | Tailor |
+| Tiwari ji | तिवारी जी | Regular |
+| Sunita | सुनीता | Regular |
+| Sharma ji | शर्मा जी | Regular |
+| Gupta ji | गुप्ता जी | Regular |
+| Meena | मीना | Regular |
+| Amit | अमित | Regular |
+
+**Try these voice commands:**
+- "Ramesh ko 500 rupaye udhaar do"
+- "Sunita ne 300 rupaye diye"
+- "Tiwari ji ka balance batao"
+- "Sharma ji ka hisaab dikhao"
+
+*Note: These are preloaded demo customers. Sample data may reset when the live demo restarts.*
+
 ## Problem
 Kirana shop owners often sell on credit (udhaar). At a busy counter, typing gets postponed, entries can be missed, and lending decisions may rely on memory.
 
