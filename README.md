@@ -4,6 +4,8 @@ Speak an entry in Hindi or Hinglish, check it, say **"haan"**, and it is saved.
 
 **No API keys and no LLM are needed.**
 
+**Live demo:** https://vaanibiz.onrender.com/  (first load can take about a minute; sample data resets)
+
 ## Problem
 Kirana shop owners often sell on credit (udhaar). At a busy counter, typing gets postponed, entries can be missed, and lending decisions may rely on memory.
 
