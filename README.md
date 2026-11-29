@@ -28,7 +28,7 @@ The live demo comes preloaded with the following sample customers. You can inter
 - "Tiwari ji ka balance batao"
 - "Sharma ji ka hisaab dikhao"
 
-*Note: These are preloaded demo customers. Sample data may reset when the live demo restarts.*
+*Note: These are preloaded demo customers. Sample data may reset when the live demo restarts. Currently login is not implemeteed for demo*
 
 ## Problem
 Kirana shop owners often sell on credit (udhaar). At a busy counter, typing gets postponed, entries can be missed, and lending decisions may rely on memory.
