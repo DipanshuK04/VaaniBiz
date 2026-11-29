@@ -19,3 +19,6 @@ input { flex: 1; min-width: 0; padding: 12px; border: 1px solid #bbc5be; border-
 .action p { margin: 0; }
 .big { font-size: 2rem; font-weight: 700; }
 .row { display: flex; justify-content: space-between; padding: 6px 0; border-top: 1px solid #eee; }
+.reminder { border-top: 1px solid #eee; padding-top: 8px; overflow-wrap: anywhere; }
+.reminder p { margin: 4px 0; white-space: pre-line; color: #5a6b61; }
+.reminder a { color: #176b45; font-weight: 700; }

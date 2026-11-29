@@ -32,6 +32,35 @@ export function getHistory(id) {
   return db.prepare("SELECT * FROM ledger_entries WHERE customer_id = ? ORDER BY id DESC").all(id);
 }
 
+export const addCustomer = db.transaction(({ name, tag, phone, confirmationMethod }) => {
+  checkConfirmation(confirmationMethod);
+  const cleanName = String(name ?? "").trim();
+  const cleanTag = String(tag ?? "").trim() || "Regular";
+  const cleanPhone = String(phone ?? "").replace(/[\s-]/g, "") || null;
+  if (!cleanName || cleanName.length > 60) throw new LedgerError("Name must be 1 to 60 characters");
+  if (cleanPhone && !/^[6-9]\d{9}$/.test(cleanPhone)) {
+    throw new LedgerError("Phone must be a 10 digit mobile number");
+  }
+  const same = listCustomers().some((c) =>
+    c.name.toLowerCase() === cleanName.toLowerCase() &&
+    c.tag.toLowerCase() === cleanTag.toLowerCase());
+  if (same) throw new LedgerError("Customer already exists. Add a different tag.", 409);
+  const { lastInsertRowid } = db
+    .prepare("INSERT INTO customers (name, tag, phone) VALUES (?, ?, ?)")
+    .run(cleanName, cleanTag, cleanPhone);
+  return getCustomer(lastInsertRowid);
+});
+
+export function setLimit(id, { limit, confirmationMethod } = {}) {
+  checkConfirmation(confirmationMethod);
+  if (!Number.isSafeInteger(limit) || limit <= 0) {
+    throw new LedgerError("limit must be a whole number of rupees above 0");
+  }
+  getCustomer(id);
+  db.prepare("UPDATE customers SET credit_limit = ? WHERE id = ?").run(limit, id);
+  return getCustomer(id);
+}
+
 const getEntry = (id) => db.prepare("SELECT * FROM ledger_entries WHERE id = ?").get(id);
 
 function checkConfirmation(method) {

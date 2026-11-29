@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as api from "./services/api.js";
-import { parseCommand, parseYesNo, findCustomers } from "./services/parser.js";
+import { parseCommand, parseYesNo, findCustomers, guessName } from "./services/parser.js";
 import * as say from "./services/replies.js";
 import { normalize } from "./services/numbers.js";
 import { useSpeech, speak } from "./hooks/useSpeech.js";
+import { reminderList } from "./services/reminders.js";
+import Reminders from "./components/Reminders.jsx";
 import ActionCard from "./components/ActionCard.jsx";
 
 const TYPE_NAMES = { CREDIT: "Udhaar", PAYMENT: "Payment", CASH_SALE: "Cash sale" };
@@ -15,6 +17,7 @@ export default function App() {
   const [pending, setPending] = useState(null);
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
+  const [reminders, setReminders] = useState([]);
   const saving = useRef(false);
 
   const respond = (text) => { setReply(text); speak(text); };
@@ -40,10 +43,19 @@ export default function App() {
   function forCustomer({ intent, amount, transcript }, customer) {
     if (intent === "BALANCE") { setPending(null); return respond(say.balanceText(customer)); }
     if (!amount) { setPending(null); return respond("रकम साफ़ नहीं आई। पूरा वाक्य फिर बोलिए।"); }
+    if (intent === "SET_LIMIT") {
+      setPending({ type: "LIMIT", amount, customer, transcript });
+      return respond(`${say.label(customer)} की लिमिट ${amount} रखूं?`);
+    }
     const action = { type: intent === "LEND_CHECK" ? "CREDIT" : intent, amount, customer, transcript };
     if (intent !== "LEND_CHECK") return propose(action);
     setPending(action);
     respond(`${say.lendText(customer, amount)} ${amount} उधार देना है?`);
+  }
+
+  function askNewCustomer(command) {
+    setPending({ type: "NEW_CUSTOMER", name: guessName(command.transcript), command });
+    respond("नया ग्राहक? नाम जांचिए, फिर हां बोलिए।");
   }
 
   async function confirm(method) {
@@ -51,7 +63,22 @@ export default function App() {
     saving.current = true; setBusy(true);
     try {
       const { type, amount, customer, transcript, entryId } = pending;
-      if (type === "UNDO") await api.reverseEntry(entryId, { confirmationMethod: method, transcript });
+      if (type === "REMIND") {
+        setReminders(pending.list);
+        setPending(null);
+        return respond("मैसेज तैयार हैं। भेजने के लिए WhatsApp खोलिए।");
+      }
+      if (type === "NEW_CUSTOMER") {
+        const { name, tag, phone, command } = pending;
+        const created = await api.addCustomer({ name, tag, phone, confirmationMethod: method });
+        await refresh();
+        setPending(null);
+        // Carry on with the credit that mentioned this new name
+        if (command.intent !== "NEW_CUSTOMER") return forCustomer(command, created);
+        return respond(`${created.name} जुड़ गए।`);
+      }
+      if (type === "LIMIT") await api.setLimit(customer.id, { limit: amount, confirmationMethod: method });
+      else if (type === "UNDO") await api.reverseEntry(entryId, { confirmationMethod: method, transcript });
       else await api.addEntry({ type, amount, customerId: customer?.id, transcript, confirmationMethod: method });
       setPending(null);
       await refresh();
@@ -84,6 +111,15 @@ export default function App() {
       const command = parseCommand(text, fresh.customers);
       const { intent, matches, amount } = command;
       setPending(null);
+      setReminders([]);
+
+      if (intent === "REMIND") {
+        const list = reminderList(fresh.customers, matches);
+        if (!list.length) return respond("याद दिलाने के लिए कोई नहीं है।");
+        setPending({ type: "REMIND", list });
+        return respond(`${list.length} लोगों को याद दिलाऊं?`);
+      }
+      if (intent === "NEW_CUSTOMER") return askNewCustomer(command);
 
       if (intent === "SUMMARY") return respond(say.summaryText(fresh.dashboard));
       if (intent === "LATE") return respond(say.lateText(fresh.customers));
@@ -99,7 +135,10 @@ export default function App() {
         if (!amount) return respond("रकम साफ़ नहीं आई। फिर बोलिए।");
         return propose({ type: intent, amount, transcript: text });
       }
-      if (!matches.length) return respond("ग्राहक का नाम नहीं मिला। फिर बोलिए।");
+      if (!matches.length) {
+        if (["CREDIT", "LEND_CHECK"].includes(intent)) return askNewCustomer(command);
+        return respond("ग्राहक का नाम नहीं मिला। फिर बोलिए।");
+      }
       if (matches.length > 1) {
         setPending({ choices: matches, command });
         return respond(`कौन सा? ${matches.map((c, i) => `${i + 1}, ${c.tag}`).join("। ")}`);
@@ -143,7 +182,9 @@ export default function App() {
       {heard && <p className="heard">“{heard}”</p>}
       <p className="reply" aria-live="polite">{reply}</p>
 
-      <ActionCard pending={pending} busy={busy} onConfirm={confirm} onCancel={cancel}
+      <Reminders customers={reminders} onClose={() => setReminders([])} />
+
+      <ActionCard pending={pending} busy={busy} onConfirm={confirm} onCancel={cancel} onChange={setPending}
         onPick={(c) => forCustomer(pending.command, c)} />
 
       <section className="card">

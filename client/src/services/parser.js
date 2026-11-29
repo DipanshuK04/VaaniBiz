@@ -1,4 +1,4 @@
-// Rule-based intent detection. No LLM needed.Can be applied to imporve performance from user perspective
+// Rule-based intent detection. No LLM or API key needed.
 import { normalize, findAmounts } from "./numbers.js";
 
 function has(text, list) {
@@ -7,6 +7,9 @@ function has(text, list) {
 }
 
 const W = {
+  remind: "yaad dila|yaad dilao|yaad dilaun|remind|reminder|याद दिला|याद दिलाओ|रिमाइंडर",
+  limit: "limit|लिमिट",
+  newCustomer: "naya customer|new customer|naya grahak|नया कस्टमर|नया ग्राहक",
   undo: "galat|galat hai|wapas karo|undo|cancel last|गलत|वापस करो",
   summary: "hisaab|hisab|summary|kamai|हिसाब|कमाई",
   who: "kaun|kon|kiska|kis kis|who|कौन|किसका",
@@ -34,6 +37,19 @@ export function findCustomers(text, customers) {
   return tagged.length ? tagged : matches;
 }
 
+// Best guess for an unknown customer's name. The owner can edit it before saving.
+export function guessName(text) {
+  const clean = text.replace(/[,.?!।]/g, " ").replace(/\s+/g, " ").trim();
+  const found =
+    clean.match(/(?:naya customer|new customer|naya grahak|नया कस्टमर|नया ग्राहक) (.+)/i) ||
+    clean.match(/^(.+?) (?:ko|ne|ka|ki|को|ने|का|की)(?: |$)/i);
+  if (!found) return "";
+  return found[1]
+    .replace(/^(aaj|आज) /i, "")
+    .replace(/ (jodo|add karo|जोड़ो)$/i, "")
+    .split(" ").slice(0, 3).join(" ");
+}
+
 // Reply to "haan / nahi" while a confirm card is open
 export function parseYesNo(text) {
   const t = normalize(text);
@@ -54,6 +70,9 @@ export function parseCommand(text, customers) {
   const result = (intent) => ({ ...base, intent });
 
   if (has(t, W.undo)) return result("UNDO");
+  if (has(t, W.remind)) return result("REMIND");
+  if (has(t, W.newCustomer)) return result("NEW_CUSTOMER");
+  if (has(t, W.limit)) return result("SET_LIMIT");
   if (has(t, W.who) && has(t, W.late)) return result("LATE");
   if (has(t, W.lend)) return result("LEND_CHECK");
   // "500 cash sale aur 200 udhaar" has two entries: record them one at a time
